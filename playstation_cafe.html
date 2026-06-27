@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlayStation Café Manager</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Orbitron:wght@400;700;900&display=swap');
+
+    :root {
+      --ps-blue: #0070D1;
+      --ps-dark-blue: #003087;
+      --ps-black: #0A0A0F;
+      --ps-surface: #111118;
+      --ps-card: #1A1A26;
+      --ps-border: #252535;
+      --ps-gold: #F0C040;
+      --ps-green: #00D46A;
+      --ps-red: #FF3A3A;
+      --ps-text: #E8E8F0;
+      --ps-muted: #8888A8;
+      --ps-white: #FFFFFF;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: var(--ps-black);
+      color: var(--ps-text);
+      min-height: 100vh;
+    }
+
+    /* ===== HEADER ===== */
+    header {
+      background: linear-gradient(135deg, var(--ps-dark-blue) 0%, #001a4d 100%);
+      border-bottom: 2px solid var(--ps-blue);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 4px 30px rgba(0,112,209,0.3);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 44px; height: 44px;
+      background: var(--ps-blue);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Orbitron', monospace;
+      font-weight: 900; font-size: 18px; color: #fff;
+      box-shadow: 0 0 20px rgba(0,112,209,0.6);
+    }
+
+    .logo-text { font-size: 22px; font-weight: 900; letter-spacing: 1px; }
+    .logo-text span { color: var(--ps-blue); }
+
+    .header-clock {
+      font-family: 'Orbitron', monospace;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ps-gold);
+      text-shadow: 0 0 10px rgba(240,192,64,0.5);
+    }
+
+    /* ===== STATS BAR ===== */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--ps-border);
+      border-bottom: 1px solid var(--ps-border);
+    }
+
+    .stat-item {
+      background: var(--ps-surface);
+      padding: 14px 20px;
+      text-align: center;
+    }
+
+    .stat-num { font-family: 'Orbitron', monospace; font-size: 24px; font-weight: 700; }
+    .stat-num.blue { color: var(--ps-blue); }
+    .stat-num.gold { color: var(--ps-gold); }
+    .stat-num.green { color: var(--ps-green); }
+    .stat-num.red { color: var(--ps-red); }
+    .stat-label { font-size: 11px; color: var(--ps-muted); margin-top: 2px; letter-spacing: 1px; }
+
+    /* ===== MAIN LAYOUT ===== */
+    .main {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 0;
+      height: calc(100vh - 118px);
+    }
+
+    /* ===== DEVICES GRID ===== */
+    .devices-panel {
+      padding: 20px;
+      overflow-y: auto;
+      border-left: 1px solid var(--ps-border);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ps-muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .devices-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 14px;
+    }
+
+    .device-card {
+      background: var(--ps-card);
+      border: 1.5px solid var(--ps-border);
+      border-radius: 12px;
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .device-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--ps-border);
+      transition: background 0.2s;
+    }
+
+    .device-card.active::before { background: var(--ps-green); }
+    .device-card.available::before { background: var(--ps-blue); }
+
+    .device-card:hover { border-color: var(--ps-blue); transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,112,209,0.2); }
+    .device-card.active { border-color: rgba(0,212,106,0.4); }
+
+    .device-num {
+      font-family: 'Orbitron', monospace;
+      font-size: 28px; font-weight: 900;
+      color: var(--ps-muted);
+      line-height: 1;
+    }
+    .device-card.active .device-num { color: var(--ps-white); }
+
+    .device-type {
+      font-size: 11px;
+      color: var(--ps-muted);
+      margin: 4px 0 10px;
+      letter-spacing: 1px;
+    }
+
+    .device-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 20px;
+      letter-spacing: 0.5px;
+    }
+
+    .device-status.free { background: rgba(0,112,209,0.15); color: var(--ps-blue); }
+    .device-status.busy { background: rgba(0,212,106,0.15); color: var(--ps-green); }
+
+    .device-status::before {
+      content: '';
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .device-status.busy::before { animation: blink 1s infinite; }
+
+    @keyframes blink { 0%,100% { opacity:1 } 50% { opacity:0.3 } }
+
+    .device-timer {
+      margin-top: 10px;
+      font-family: 'Orbitron', monospace;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ps-gold);
+    }
+
+    .device-player {
+      font-size: 12px;
+      color: var(--ps-muted);
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .device-price {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ps-green);
+      margin-top: 4px;
+    }
+
+    /* ===== SIDEBAR ===== */
+    .sidebar {
+      background: var(--ps-surface);
+      border-right: 1px solid var(--ps-border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sidebar-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-bottom: 1px solid var(--ps-border);
+    }
+
+    .tab-btn {
+      padding: 14px;
+      background: none;
+      border: none;
+      color: var(--ps-muted);
+      font-family: 'Cairo', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+    }
+    .tab-btn.active { color: var(--ps-blue); border-bottom-color: var(--ps-blue); background: rgba(0,112,209,0.05); }
+    .tab-btn:hover:not(.active) { color: var(--ps-text); }
+
+    .sidebar-content { flex: 1; overflow-y: auto; padding: 16px; }
+
+    /* ===== START SESSION FORM ===== */
+    .form-group { margin-bottom: 14px; }
+
+    .form-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ps-muted);
+      letter-spacing: 1.5px;
+      margin-bottom: 6px;
+    }
+
+    .form-input, .form-select {
+      width: 100%;
+      background: var(--ps-card);
+      border: 1.5px solid var(--ps-border);
+      border-radius: 8px;
+      color: var(--ps-text);
+      font-family: 'Cairo', sans-serif;
+      font-size: 14px;
+      padding: 10px 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .form-input:focus, .form-select:focus { border-color: var(--ps-blue); }
+    .form-select option { background: var(--ps-card); }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Cairo', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--ps-blue), var(--ps-dark-blue));
+      color: white;
+      box-shadow: 0 4px 15px rgba(0,112,209,0.3);
+    }
+    .btn-primary:hover { box-shadow: 0 6px 20px rgba(0,112,209,0.5); transform: translateY(-1px); }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #c0392b, #e74c3c);
+      color: white;
+      margin-top: 8px;
+    }
+    .btn-danger:hover { opacity: 0.9; }
+
+    /* ===== SESSION INFO ===== */
+    .session-info {
+      background: var(--ps-card);
+      border: 1px solid var(--ps-border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .session-info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--ps-border);
+      font-size: 13px;
+    }
+    .session-info-row:last-child { border-bottom: none; }
+    .session-info-row .key { color: var(--ps-muted); }
+    .session-info-row .val { font-weight: 700; }
+    .session-info-row .val.green { color: var(--ps-green); }
+    .session-info-row .val.gold { color: var(--ps-gold); }
+    .session-info-row .val.blue { color: var(--ps-blue); }
+
+    /* ===== HISTORY ===== */
+    .history-item {
+      background: var(--ps-card);
+      border: 1px solid var(--ps-border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .history-item:hover { border-color: var(--ps-blue); }
+
+    .history-head {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .history-device { font-weight: 700; font-size: 13px; color: var(--ps-blue); }
+    .history-time { font-size: 11px; color: var(--ps-muted); }
+    .history-player { font-size: 12px; color: var(--ps-muted); margin-bottom: 6px; }
+
+    .history-footer {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+    .history-dur { color: var(--ps-gold); font-weight: 600; }
+    .history-price { color: var(--ps-green); font-weight: 700; }
+
+    /* ===== RECEIPT MODAL ===== */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .modal-overlay.show { display: flex; }
+
+    .receipt {
+      background: var(--ps-card);
+      border: 1px solid var(--ps-blue);
+      border-radius: 16px;
+      width: 340px;
+      padding: 28px;
+      box-shadow: 0 0 60px rgba(0,112,209,0.3);
+      position: relative;
+    }
+
+    .receipt-header { text-align: center; margin-bottom: 20px; }
+    .receipt-logo { font-family: 'Orbitron', monospace; font-size: 20px; font-weight: 900; color: var(--ps-blue); }
+    .receipt-sub { font-size: 11px; color: var(--ps-muted); letter-spacing: 2px; margin-top: 4px; }
+
+    .receipt-divider {
+      border: none;
+      border-top: 1px dashed var(--ps-border);
+      margin: 16px 0;
+    }
+
+    .receipt-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+    .receipt-row .r-key { color: var(--ps-muted); }
+    .receipt-row .r-val { font-weight: 700; }
+
+    .receipt-total {
+      background: rgba(0,112,209,0.1);
+      border: 1px solid rgba(0,112,209,0.3);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      margin: 16px 0;
+    }
+    .receipt-total .total-label { font-size: 11px; color: var(--ps-muted); letter-spacing: 2px; }
+    .receipt-total .total-amount { font-family: 'Orbitron', monospace; font-size: 32px; font-weight: 900; color: var(--ps-gold); margin-top: 4px; }
+
+    .btn-close-modal {
+      position: absolute;
+      top: 14px; left: 14px;
+      background: none;
+      border: 1px solid var(--ps-border);
+      color: var(--ps-muted);
+      width: 28px; height: 28px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .btn-close-modal:hover { border-color: var(--ps-red); color: var(--ps-red); }
+
+    /* ===== PRICE BADGE ===== */
+    .price-badge {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .badge {
+      background: rgba(0,112,209,0.1);
+      border: 1px solid rgba(0,112,209,0.3);
+      color: var(--ps-blue);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* ===== SCROLLBAR ===== */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--ps-border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--ps-blue); }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--ps-muted);
+      font-size: 13px;
+    }
+    .empty-state .icon { font-size: 36px; margin-bottom: 8px; }
+
+    .selected-indicator {
+      font-size: 11px;
+      color: var(--ps-blue);
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    .device-card.selected {
+      border-color: var(--ps-blue);
+      box-shadow: 0 0 0 1px var(--ps-blue), 0 8px 25px rgba(0,112,209,0.25);
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">PS</div>
+    <div class="logo-text">Game<span>Zone</span></div>
+  </div>
+  <div class="header-clock" id="headerClock">00:00:00</div>
+</header>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat-item">
+    <div class="stat-num blue" id="statActive">0</div>
+    <div class="stat-label">جهاز شغال</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num gold" id="statRevenue">0 ج</div>
+    <div class="stat-label">إيرادات اليوم</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num green" id="statSessions">0</div>
+    <div class="stat-label">جلسات اليوم</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num red" id="statFree">0</div>
+    <div class="stat-label">جهاز فاضي</div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-tabs">
+      <button class="tab-btn active" onclick="switchTab('session')">تشغيل جلسة</button>
+      <button class="tab-btn" onclick="switchTab('history')">السجل</button>
+    </div>
+
+    <div class="sidebar-content">
+
+      <!-- SESSION TAB -->
+      <div id="tabSession">
+        <div style="margin-bottom:14px">
+          <div class="form-label">جهاز محدد</div>
+          <div id="selectedDeviceLabel" style="font-size:15px;font-weight:700;color:var(--ps-blue)">— اختار جهاز من الشبكة —</div>
+        </div>
+
+        <div class="price-badge">
+          <span class="badge">PS4: 20ج/س</span>
+          <span class="badge">PS5: 30ج/س</span>
+          <span class="badge">Multi: 40ج/س</span>
+        </div>
+
+        <div id="sessionFormArea">
+          <div class="form-group">
+            <label class="form-label">اسم اللاعب</label>
+            <input class="form-input" id="playerName" placeholder="اكتب اسم اللاعب..." />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">نوع الجهاز</label>
+            <select class="form-select" id="deviceType">
+              <option value="PS4">PlayStation 4 — 20ج/ساعة</option>
+              <option value="PS5">PlayStation 5 — 30ج/ساعة</option>
+              <option value="Multi">Multi — 40ج/ساعة</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">ملاحظات (اختياري)</label>
+            <input class="form-input" id="sessionNote" placeholder="زي: كأس عالم، اونلاين..." />
+          </div>
+
+          <button class="btn btn-primary" onclick="startSession()">▶ ابدأ الجلسة</button>
+        </div>
+
+        <!-- Active Session Controls -->
+        <div id="activeSessionArea" style="display:none">
+          <div class="session-info" id="sessionInfoBox"></div>
+          <button class="btn btn-danger" onclick="endSession()">⏹ إنهاء وحساب الفاتورة</button>
+        </div>
+      </div>
+
+      <!-- HISTORY TAB -->
+      <div id="tabHistory" style="display:none">
+        <div class="panel-header" style="margin-bottom:12px">
+          <span class="panel-title">سجل اليوم</span>
+          <button onclick="clearHistory()" style="background:none;border:1px solid var(--ps-border);color:var(--ps-muted);padding:4px 10px;border-radius:6px;cursor:pointer;font-size:11px;font-family:'Cairo',sans-serif">مسح</button>
+        </div>
+        <div id="historyList">
+          <div class="empty-state"><div class="icon">📋</div>مفيش جلسات لسه</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- DEVICES GRID -->
+  <div class="devices-panel">
+    <div class="panel-header">
+      <span class="panel-title">الأجهزة</span>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span id="selectedDeviceTop" class="selected-indicator"></span>
+        <button onclick="addDevice()" style="background:var(--ps-blue);border:none;color:white;padding:6px 14px;border-radius:6px;cursor:pointer;font-family:'Cairo',sans-serif;font-size:12px;font-weight:700">+ جهاز جديد</button>
+      </div>
+    </div>
+    <div class="devices-grid" id="devicesGrid"></div>
+  </div>
+
+</div>
+
+<!-- RECEIPT MODAL -->
+<div class="modal-overlay" id="receiptModal">
+  <div class="receipt">
+    <button class="btn-close-modal" onclick="closeReceipt()">✕</button>
+    <div class="receipt-header">
+      <div class="receipt-logo">🎮 GameZone</div>
+      <div class="receipt-sub">فاتورة الجلسة</div>
+    </div>
+    <hr class="receipt-divider" />
+    <div id="receiptContent"></div>
+    <hr class="receipt-divider" />
+    <button class="btn btn-primary" onclick="confirmEndSession()">✓ تأكيد وإنهاء الجلسة</button>
+  </div>
+</div>
+
+<script>
+// ============ DATA ============
+const RATES = { PS4: 20, PS5: 30, Multi: 40 };
+
+let devices = JSON.parse(localStorage.getItem('gz_devices') || 'null') || [
+  { id:1, type:'PS4', session:null },
+  { id:2, type:'PS4', session:null },
+  { id:3, type:'PS5', session:null },
+  { id:4, type:'PS5', session:null },
+  { id:5, type:'Multi', session:null },
+  { id:6, type:'PS4', session:null },
+];
+
+let history = JSON.parse(localStorage.getItem('gz_history') || '[]');
+let selectedDevice = null;
+let pendingEnd = null;
+let tickInterval = null;
+
+function save() {
+  localStorage.setItem('gz_devices', JSON.stringify(devices));
+  localStorage.setItem('gz_history', JSON.stringify(history));
+}
+
+// ============ CLOCK ============
+function updateClock() {
+  const now = new Date();
+  document.getElementById('headerClock').textContent =
+    now.toLocaleTimeString('ar-EG', { hour12: false });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ============ RENDER ============
+function render() {
+  renderDevices();
+  renderStats();
+  renderHistory();
+  updateSidebar();
+}
+
+function renderDevices() {
+  const grid = document.getElementById('devicesGrid');
+  grid.innerHTML = '';
+  devices.forEach(dev => {
+    const isActive = !!dev.session;
+    const isSelected = selectedDevice?.id === dev.id;
+    const elapsed = isActive ? getElapsed(dev.session.startTime) : null;
+
+    const card = document.createElement('div');
+    card.className = `device-card ${isActive ? 'active' : 'available'} ${isSelected ? 'selected' : ''}`;
+    card.onclick = () => selectDevice(dev.id);
+
+    let inner = `
+      <div class="device-num">${String(dev.id).padStart(2,'0')}</div>
+      <div class="device-type">${dev.type}</div>
+    `;
+
+    if (isActive) {
+      const cost = calcCost(dev.session.startTime, dev.type);
+      inner += `
+        <div class="device-status busy">شغال</div>
+        <div class="device-timer" id="timer_${dev.id}">${elapsed}</div>
+        <div class="device-player">👤 ${dev.session.player}</div>
+        <div class="device-price">💰 ${cost} ج</div>
+      `;
+    } else {
+      inner += `<div class="device-status free">فاضي</div>`;
+    }
+
+    card.innerHTML = inner;
+    grid.appendChild(card);
+  });
+}
+
+function renderStats() {
+  const today = new Date().toDateString();
+  const todaySessions = history.filter(h => new Date(h.endTime).toDateString() === today);
+  const revenue = todaySessions.reduce((s, h) => s + h.cost, 0);
+  const active = devices.filter(d => d.session).length;
+
+  document.getElementById('statActive').textContent = active;
+  document.getElementById('statRevenue').textContent = revenue + ' ج';
+  document.getElementById('statSessions').textContent = todaySessions.length;
+  document.getElementById('statFree').textContent = devices.length - active;
+}
+
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  if (history.length === 0) {
+    list.innerHTML = '<div class="empty-state"><div class="icon">📋</div>مفيش جلسات لسه</div>';
+    return;
+  }
+  const sorted = [...history].reverse();
+  list.innerHTML = sorted.map(h => {
+    const t = new Date(h.endTime).toLocaleTimeString('ar-EG', { hour12: true, hour:'2-digit', minute:'2-digit' });
+    return `
+      <div class="history-item">
+        <div class="history-head">
+          <span class="history-device">جهاز ${String(h.deviceId).padStart(2,'0')} — ${h.type}</span>
+          <span class="history-time">${t}</span>
+        </div>
+        <div class="history-player">👤 ${h.player} ${h.note ? '| ' + h.note : ''}</div>
+        <div class="history-footer">
+          <span class="history-dur">⏱ ${h.duration}</span>
+          <span class="history-price">💰 ${h.cost} ج</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function updateSidebar() {
+  const dev = selectedDevice ? devices.find(d => d.id === selectedDevice.id) : null;
+  const label = document.getElementById('selectedDeviceLabel');
+  const top = document.getElementById('selectedDeviceTop');
+  const formArea = document.getElementById('sessionFormArea');
+  const activeArea = document.getElementById('activeSessionArea');
+
+  if (!dev) {
+    label.textContent = '— اختار جهاز من الشبكة —';
+    label.style.color = 'var(--ps-muted)';
+    top.textContent = '';
+    formArea.style.display = 'block';
+    activeArea.style.display = 'none';
+    document.getElementById('deviceType').value = 'PS4';
+    return;
+  }
+
+  label.textContent = `جهاز ${String(dev.id).padStart(2,'0')} — ${dev.type}`;
+  label.style.color = dev.session ? 'var(--ps-green)' : 'var(--ps-blue)';
+  top.textContent = dev.session ? '● شغال' : '● فاضي';
+  top.style.color = dev.session ? 'var(--ps-green)' : 'var(--ps-blue)';
+
+  if (dev.session) {
+    formArea.style.display = 'none';
+    activeArea.style.display = 'block';
+    refreshSessionInfo(dev);
+  } else {
+    formArea.style.display = 'block';
+    activeArea.style.display = 'none';
+    document.getElementById('deviceType').value = dev.type;
+  }
+}
+
+function refreshSessionInfo(dev) {
+  if (!dev?.session) return;
+  const cost = calcCost(dev.session.startTime, dev.type);
+  const elapsed = getElapsed(dev.session.startTime);
+  const box = document.getElementById('sessionInfoBox');
+  box.innerHTML = `
+    <div class="session-info-row"><span class="key">اللاعب</span><span class="val">${dev.session.player}</span></div>
+    <div class="session-info-row"><span class="key">النوع</span><span class="val blue">${dev.type}</span></div>
+    <div class="session-info-row"><span class="key">الوقت المنقضي</span><span class="val gold">${elapsed}</span></div>
+    <div class="session-info-row"><span class="key">التكلفة الحالية</span><span class="val green">${cost} ج</span></div>
+    ${dev.session.note ? `<div class="session-info-row"><span class="key">ملاحظة</span><span class="val">${dev.session.note}</span></div>` : ''}
+  `;
+}
+
+// ============ HELPERS ============
+function getElapsed(startTime) {
+  const diff = Math.floor((Date.now() - startTime) / 1000);
+  const h = Math.floor(diff / 3600);
+  const m = Math.floor((diff % 3600) / 60);
+  const s = diff % 60;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function calcCost(startTime, type) {
+  const hours = (Date.now() - startTime) / 3600000;
+  return Math.max(1, Math.ceil(hours * RATES[type]));
+}
+
+function getDuration(startTime, endTime) {
+  const diff = Math.floor((endTime - startTime) / 1000);
+  const h = Math.floor(diff / 3600);
+  const m = Math.floor((diff % 3600) / 60);
+  return h > 0 ? `${h} س ${m} د` : `${m} د`;
+}
+
+// ============ ACTIONS ============
+function selectDevice(id) {
+  selectedDevice = devices.find(d => d.id === id);
+  if (document.getElementById('tabSession').style.display !== 'none') {
+    updateSidebar();
+  }
+  renderDevices();
+}
+
+function startSession() {
+  const dev = selectedDevice ? devices.find(d => d.id === selectedDevice.id) : null;
+  if (!dev) { alert('اختار جهاز الأول!'); return; }
+  if (dev.session) { alert('الجهاز ده شغال!'); return; }
+
+  const player = document.getElementById('playerName').value.trim() || 'مجهول';
+  const type = document.getElementById('deviceType').value;
+  const note = document.getElementById('sessionNote').value.trim();
+
+  dev.type = type;
+  dev.session = { player, startTime: Date.now(), note };
+
+  document.getElementById('playerName').value = '';
+  document.getElementById('sessionNote').value = '';
+
+  save();
+  render();
+}
+
+function endSession() {
+  const dev = selectedDevice ? devices.find(d => d.id === selectedDevice.id) : null;
+  if (!dev?.session) return;
+
+  const endTime = Date.now();
+  const cost = calcCost(dev.session.startTime, dev.type);
+  const duration = getDuration(dev.session.startTime, endTime);
+  const startStr = new Date(dev.session.startTime).toLocaleTimeString('ar-EG', { hour12: true, hour:'2-digit', minute:'2-digit' });
+  const endStr = new Date(endTime).toLocaleTimeString('ar-EG', { hour12: true, hour:'2-digit', minute:'2-digit' });
+  const hours = (endTime - dev.session.startTime) / 3600000;
+
+  pendingEnd = { dev, endTime, cost, duration, startStr, endStr, hours };
+
+  // Build receipt
+  document.getElementById('receiptContent').innerHTML = `
+    <div class="receipt-row"><span class="r-key">جهاز</span><span class="r-val">${String(dev.id).padStart(2,'0')} — ${dev.type}</span></div>
+    <div class="receipt-row"><span class="r-key">اللاعب</span><span class="r-val">${dev.session.player}</span></div>
+    ${dev.session.note ? `<div class="receipt-row"><span class="r-key">ملاحظة</span><span class="r-val">${dev.session.note}</span></div>` : ''}
+    <div class="receipt-row"><span class="r-key">بداية</span><span class="r-val">${startStr}</span></div>
+    <div class="receipt-row"><span class="r-key">نهاية</span><span class="r-val">${endStr}</span></div>
+    <div class="receipt-row"><span class="r-key">المدة</span><span class="r-val">${duration}</span></div>
+    <div class="receipt-row"><span class="r-key">السعر/ساعة</span><span class="r-val">${RATES[dev.type]} ج</span></div>
+    <div class="receipt-total">
+      <div class="total-label">الإجمالي</div>
+      <div class="total-amount">${cost} ج</div>
+    </div>
+  `;
+
+  document.getElementById('receiptModal').classList.add('show');
+}
+
+function confirmEndSession() {
+  if (!pendingEnd) return;
+  const { dev, endTime, cost, duration } = pendingEnd;
+
+  history.push({
+    deviceId: dev.id,
+    type: dev.type,
+    player: dev.session.player,
+    note: dev.session.note,
+    startTime: dev.session.startTime,
+    endTime,
+    cost,
+    duration
+  });
+
+  dev.session = null;
+  selectedDevice = null;
+  pendingEnd = null;
+
+  document.getElementById('receiptModal').classList.remove('show');
+  save();
+  render();
+}
+
+function closeReceipt() {
+  document.getElementById('receiptModal').classList.remove('show');
+  pendingEnd = null;
+}
+
+function addDevice() {
+  const type = prompt('نوع الجهاز (PS4 / PS5 / Multi):', 'PS4');
+  if (!type || !RATES[type]) { alert('نوع غلط! اكتب PS4 أو PS5 أو Multi'); return; }
+  const id = devices.length ? Math.max(...devices.map(d => d.id)) + 1 : 1;
+  devices.push({ id, type, session: null });
+  save();
+  render();
+}
+
+function clearHistory() {
+  if (!confirm('هتمسح السجل كله؟')) return;
+  history = [];
+  save();
+  renderHistory();
+  renderStats();
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', (i === 0 && tab === 'session') || (i === 1 && tab === 'history'));
+  });
+  document.getElementById('tabSession').style.display = tab === 'session' ? 'block' : 'none';
+  document.getElementById('tabHistory').style.display = tab === 'history' ? 'block' : 'none';
+}
+
+// Live timer tick
+setInterval(() => {
+  const now = Date.now();
+  devices.forEach(dev => {
+    if (!dev.session) return;
+    const el = document.getElementById(`timer_${dev.id}`);
+    if (el) el.textContent = getElapsed(dev.session.startTime);
+  });
+  renderStats();
+  const selDev = selectedDevice ? devices.find(d => d.id === selectedDevice.id) : null;
+  if (selDev?.session) refreshSessionInfo(selDev);
+}, 1000);
+
+// INIT
+render();
+</script>
+</body>
+</html>
